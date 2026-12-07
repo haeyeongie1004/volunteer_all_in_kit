@@ -1,0 +1,1791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExhibitPulse — Volunteer Training, Weekly Quizzes & Leaderboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom subtle animations and scrollbar enhancements */
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      70% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-stamp {
+      animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .stamp-border {
+      background-image: radial-gradient(circle at 0 50%, transparent 6px, currentColor 6.5px),
+                        radial-gradient(circle at 100% 50%, transparent 6px, currentColor 6.5px);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Toast / Message Banner Container (replaces alert/confirm) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none" aria-live="polite"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+        <!-- Brand Logo -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md">
+            <!-- Inline SVG Brand Mark -->
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-lg font-extrabold tracking-tight text-slate-900">ExhibitPulse</span>
+              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                Volunteer Hub
+              </span>
+            </div>
+            <p class="text-xs text-slate-500">Knowledge • Facilitation • HSE Readiness</p>
+          </div>
+        </div>
+
+        <!-- Primary Navigation Tabs -->
+        <nav class="flex items-center gap-1 sm:gap-2 overflow-x-auto py-1" aria-label="Main sections">
+          <button data-tab="learn" class="nav-btn px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap" id="nav-learn">
+            <span>📚</span>
+            <span>Learn</span>
+          </button>
+          <button data-tab="quiz" class="nav-btn px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap" id="nav-quiz">
+            <span>🧠</span>
+            <span>Weekly Quiz</span>
+          </button>
+          <button data-tab="leaderboard" class="nav-btn px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap" id="nav-leaderboard">
+            <span>🏆</span>
+            <span>Leaderboard</span>
+          </button>
+          <button data-tab="profile" class="nav-btn px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap" id="nav-profile">
+            <span>🎖️</span>
+            <span>My Stamps</span>
+          </button>
+          <button data-tab="organizer" class="nav-btn px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap" id="nav-organizer">
+            <span>⚙️</span>
+            <span>Organizer</span>
+          </button>
+        </nav>
+
+        <!-- Active Volunteer Switcher Pill -->
+        <div class="flex items-center gap-2 bg-slate-100 hover:bg-slate-200/80 transition px-3 py-1.5 rounded-xl border border-slate-200">
+          <div id="header-avatar" class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">
+            --
+          </div>
+          <div class="text-left">
+            <label for="volunteer-switcher" class="sr-only">Switch Volunteer Profile</label>
+            <select id="volunteer-switcher" class="bg-transparent text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none cursor-pointer pr-1"></select>
+            <div id="header-stats" class="text-[11px] font-medium text-indigo-700">0 pts • 0 stamps</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- Top Summary Strip (Always visible for quick context) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Active Volunteer</p>
+          <h2 id="banner-volunteer-name" class="text-base font-bold text-slate-900 mt-0.5 truncate">Guest</h2>
+          <p id="banner-volunteer-role" class="text-xs text-slate-500 mt-0.5 truncate">Focus: HSE</p>
+        </div>
+        <button onclick="switchTab('profile')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+          Register / Edit
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">HSE & Briefs Read</p>
+          <p id="banner-read-count" class="text-2xl font-extrabold text-emerald-600 mt-0.5">0 / 0</p>
+          <p class="text-xs text-slate-500 mt-0.5">Acknowledged modules</p>
+        </div>
+        <span class="text-2xl bg-emerald-50 p-2.5 rounded-xl">🛡️</span>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Reward Points</p>
+          <p id="banner-points" class="text-2xl font-extrabold text-indigo-600 mt-0.5">0</p>
+          <p id="banner-rank" class="text-xs text-slate-500 mt-0.5">Rank #--</p>
+        </div>
+        <span class="text-2xl bg-indigo-50 p-2.5 rounded-xl">⭐</span>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Current Crown Holder</p>
+          <p id="banner-crown-holder" class="text-base font-bold text-amber-600 mt-0.5 truncate">--</p>
+          <p id="banner-crown-points" class="text-xs text-slate-500 mt-0.5">0 pts</p>
+        </div>
+        <span class="text-2xl bg-amber-50 p-2.5 rounded-xl">👑</span>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: CATEGORY & LEARNING HUB                            -->
+    <!-- ========================================================= -->
+    <section id="view-learn" class="tab-view space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Exhibit Learning &amp; HSE Hub
+          </h1>
+          <p class="text-sm sm:text-base text-slate-600 mt-1 max-w-3xl">
+            Explore key exhibit talking points, floor operations, and mandatory Health, Safety &amp; Environment (HSE) procedures. Acknowledge briefings to build floor readiness before taking weekly quizzes.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 self-start md:self-auto">
+          <button id="btn-all-categories" onclick="selectCategory('ALL')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition border">
+            All Categories
+          </button>
+        </div>
+      </div>
+
+      <!-- Category Cards Grid -->
+      <div id="category-cards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+      <!-- Selected Category Modules List -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <span id="active-category-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 mb-1">
+              All Categories
+            </span>
+            <h2 id="active-category-title" class="text-xl font-bold text-slate-900">Training &amp; HSE Briefings</h2>
+            <p id="active-category-desc" class="text-sm text-slate-500">Review each card carefully and mark as acknowledged once read.</p>
+          </div>
+          <div class="text-xs font-medium text-slate-500 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+            💡 Tip: Quiz questions draw directly from these briefs!
+          </div>
+        </div>
+
+        <div id="modules-container" class="mt-5 grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: WEEKLY QUIZ & STAMP ENGINE                         -->
+    <!-- ========================================================= -->
+    <section id="view-quiz" class="tab-view hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Weekly Volunteer Challenges
+          </h1>
+          <p class="text-sm sm:text-base text-slate-600 mt-1">
+            Each week tests real exhibit facilitation, operations, and HSE decisions. Complete a quiz to earn points and unlock a collectible stamp!
+          </p>
+        </div>
+      </div>
+
+      <!-- Week Selector Pills -->
+      <div id="week-selector-bar" class="flex flex-wrap gap-2"></div>
+
+      <!-- Quiz Workspace -->
+      <div id="quiz-workspace" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: LEADERBOARD & CROWNED WINNER                       -->
+    <!-- ========================================================= -->
+    <section id="view-leaderboard" class="tab-view hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Volunteer Leaderboard
+          </h1>
+          <p class="text-sm sm:text-base text-slate-600 mt-1">
+            Rankings are based on total reward points, stamps collected, and HSE/module engagement. The #1 volunteer wears the Weekly Crown!
+          </p>
+        </div>
+
+        <!-- Filter Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="leaderboard-filter" class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            View Filter:
+          </label>
+          <select id="leaderboard-filter" onchange="renderLeaderboard()" class="bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">Overall Season Standings</option>
+            <option value="STAMPS">Most Stamps Collected</option>
+            <option value="WEEK_1">Week 1 Quiz Points</option>
+            <option value="WEEK_2">Week 2 Quiz Points</option>
+            <option value="WEEK_3">Week 3 Quiz Points</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Top 3 Podium Cards -->
+      <div id="podium-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+      <!-- Full Rankings Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900">Complete Volunteer Standings</h2>
+          <span id="leaderboard-count-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0 Volunteers</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-4">Rank</th>
+                <th class="py-3 px-4">Volunteer</th>
+                <th class="py-3 px-4">Focus Area</th>
+                <th class="py-3 px-4">Stamps</th>
+                <th class="py-3 px-4">HSE &amp; Briefs</th>
+                <th class="py-3 px-4 text-right" id="leaderboard-score-header">Total Points</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: REGISTRATION, PROFILE & STAMP COLLECTION           -->
+    <!-- ========================================================= -->
+    <section id="view-profile" class="tab-view hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Volunteer Profile &amp; Stamp Book
+          </h1>
+          <p class="text-sm sm:text-base text-slate-600 mt-1">
+            Register a new volunteer, update your focus area, or inspect earned stamps, quiz history, and HSE acknowledgments.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Column: Register New Volunteer Form -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 self-start">
+          <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <span>✍️</span>
+            <span>Register New Volunteer</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-1">
+            Create a new volunteer profile to start earning points, stamps, and leaderboard rank.
+          </p>
+
+          <form id="register-volunteer-form" class="mt-4 space-y-4">
+            <div>
+              <label for="reg-name" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                Full Name *
+              </label>
+              <input id="reg-name" type="text" required placeholder="e.g., Aina Rahman"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+              <label for="reg-id" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                Volunteer ID or Work Email *
+              </label>
+              <input id="reg-id" type="text" required placeholder="e.g., VOL-204 or aina@company.com"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+              <label for="reg-focus" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                Preferred Focus Area
+              </label>
+              <select id="reg-focus"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+            </div>
+
+            <button type="submit"
+              class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition">
+              Register &amp; Switch to Profile
+            </button>
+          </form>
+
+          <hr class="my-6 border-slate-100" />
+
+          <!-- Quick Switch / Edit Active Profile -->
+          <div>
+            <h3 class="text-sm font-bold text-slate-800 mb-2">Quick Switch Existing Volunteer</h3>
+            <div id="quick-switch-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <!-- Right Column: Active Volunteer Stamp Book & Progress -->
+        <div class="lg:col-span-7 space-y-6">
+          <div id="profile-summary-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6"></div>
+
+          <!-- Stamp Collection Grid -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-lg font-bold text-slate-900">Collectible Stamp Book</h2>
+                <p class="text-xs text-slate-500">Stamps unlock when you complete weekly challenges.</p>
+              </div>
+              <span id="stamp-progress-pill" class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700">
+                0 / 0 Unlocked
+              </span>
+            </div>
+            <div id="stamp-book-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+          </div>
+
+          <!-- Quiz Completion History -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+            <h2 class="text-lg font-bold text-slate-900 mb-3">Weekly Quiz History</h2>
+            <div id="quiz-history-list" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 5: ORGANIZER BUILDER (CATEGORIES, MODULES & QUIZZES)  -->
+    <!-- ========================================================= -->
+    <section id="view-organizer" class="tab-view hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Organizer Builder &amp; Content Studio
+          </h1>
+          <p class="text-sm sm:text-base text-slate-600 mt-1">
+            Add new training categories (e.g., VIP Tours, Media Handling), publish HSE/facilitation briefs, or launch new weekly quizzes dynamically.
+          </p>
+        </div>
+        <button onclick="resetDemoData()" class="px-4 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition self-start md:self-auto">
+          Reset Demo Data
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Form 1: Add Category -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2 mb-1">
+            <span>➕</span>
+            <span>Add New Category</span>
+          </h2>
+          <p class="text-xs text-slate-500 mb-4">Expand beyond Facilitation, Operations, and HSE anytime.</p>
+          <form id="add-category-form" class="space-y-3">
+            <div>
+              <label for="cat-name" class="block text-xs font-semibold text-slate-600 mb-1">Category Name *</label>
+              <input id="cat-name" type="text" required placeholder="e.g., VIP & Media Tours"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="cat-icon" class="block text-xs font-semibold text-slate-600 mb-1">Emoji Icon</label>
+              <input id="cat-icon" type="text" value="🌟" maxlength="4"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="cat-desc" class="block text-xs font-semibold text-slate-600 mb-1">Short Description *</label>
+              <textarea id="cat-desc" rows="2" required placeholder="Protocols for executive guests, press, and guided walkthroughs."
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+            <button type="submit" class="w-full py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+              Create Category
+            </button>
+          </form>
+        </div>
+
+        <!-- Form 2: Add Learning / HSE Module -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2 mb-1">
+            <span>📄</span>
+            <span>Add Training / HSE Brief</span>
+          </h2>
+          <p class="text-xs text-slate-500 mb-4">Publish talking points, procedures, or safety alerts.</p>
+          <form id="add-module-form" class="space-y-3">
+            <div>
+              <label for="mod-category" class="block text-xs font-semibold text-slate-600 mb-1">Category *</label>
+              <select id="mod-category" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+            </div>
+            <div>
+              <label for="mod-title" class="block text-xs font-semibold text-slate-600 mb-1">Brief Title *</label>
+              <input id="mod-title" type="text" required placeholder="e.g., Interactive Kiosk Sanitization & Reset"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="mod-talking-point" class="block text-xs font-semibold text-slate-600 mb-1">Key Talking Point / Action *</label>
+              <input id="mod-talking-point" type="text" required placeholder="e.g., Wipe touchscreens every 30 mins with non-alcohol mist."
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="mod-summary" class="block text-xs font-semibold text-slate-600 mb-1">Detailed Procedure / HSE Note *</label>
+              <textarea id="mod-summary" rows="2" required placeholder="Explain why this matters for visitor experience and safety."
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="mod-hse-critical" type="checkbox" class="rounded border-slate-300 text-rose-600 focus:ring-rose-500" />
+              <label for="mod-hse-critical" class="text-xs font-semibold text-rose-700">Flag as Critical HSE Alert</label>
+            </div>
+            <button type="submit" class="w-full py-2 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+              Publish Brief
+            </button>
+          </form>
+        </div>
+
+        <!-- Form 3: Add New Weekly Quiz -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2 mb-1">
+            <span>🧩</span>
+            <span>Add Weekly Quiz</span>
+          </h2>
+          <p class="text-xs text-slate-500 mb-4">Launch a new weekly challenge with a custom stamp reward.</p>
+          <form id="add-quiz-form" class="space-y-3">
+            <div>
+              <label for="quiz-week-label" class="block text-xs font-semibold text-slate-600 mb-1">Week Label *</label>
+              <input id="quiz-week-label" type="text" required placeholder="e.g., Week 4"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="quiz-title" class="block text-xs font-semibold text-slate-600 mb-1">Quiz Title *</label>
+              <input id="quiz-title" type="text" required placeholder="e.g., Peak Crowd & Emergency Drill Check"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="quiz-stamp-name" class="block text-xs font-semibold text-slate-600 mb-1">Stamp Reward *</label>
+                <input id="quiz-stamp-name" type="text" required placeholder="e.g., Drill Ready Stamp"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label for="quiz-points" class="block text-xs font-semibold text-slate-600 mb-1">Bonus Points</label>
+                <input id="quiz-points" type="number" min="50" max="500" step="25" value="150"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+            <div>
+              <label for="quiz-q-text" class="block text-xs font-semibold text-slate-600 mb-1">Question Prompt *</label>
+              <input id="quiz-q-text" type="text" required placeholder="e.g., An alarm sounds near Zone B. What is your first step?"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="quiz-opt-0" type="text" required placeholder="Option A (Correct)"
+                class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input id="quiz-opt-1" type="text" required placeholder="Option B"
+                class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input id="quiz-opt-2" type="text" required placeholder="Option C"
+                class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input id="quiz-opt-3" type="text" required placeholder="Option D"
+                class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="quiz-explanation" class="block text-xs font-semibold text-slate-600 mb-1">Answer Explanation *</label>
+              <input id="quiz-explanation" type="text" required placeholder="e.g., Calmly guide visitors to the nearest lit exit route."
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <button type="submit" class="w-full py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">
+              Publish Weekly Quiz
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Organizer Volunteer Readiness Overview -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <h2 class="text-lg font-bold text-slate-900 mb-1">Volunteer Compliance &amp; Readiness Snapshot</h2>
+        <p class="text-xs text-slate-500 mb-4">See at a glance which volunteers have acknowledged HSE/training briefs and completed weekly quizzes.</p>
+        <div id="organizer-readiness-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-5 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>ExhibitPulse Volunteer Readiness &amp; Weekly Quiz Hub • Built for Floor Excellence &amp; HSE</p>
+      <p>Progress &amp; custom modules saved locally in your browser.</p>
+    </div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION LOGIC & MODULAR DATA STORE                    -->
+  <!-- ========================================================= -->
+  <script>
+    /**
+     * Storage key for persisting all volunteer training, quiz, and organizer state.
+     */
+    const STORAGE_KEY = 'EXHIBIT_PULSE_STATE_V1';
+
+    /**
+     * Default initial dataset designed so categories, learning/HSE modules,
+     * weekly quizzes, stamps, and volunteers can be easily extended.
+     */
+    function createInitialState() {
+      return {
+        activeTab: 'learn',
+        selectedCategoryId: 'ALL',
+        selectedWeekId: 'WEEK_2',
+        activeVolunteerId: 'vol-aina',
+
+        // Modular Categories array: add new categories here or via the Organizer tab
+        categories: [
+          {
+            id: 'FACILITATION',
+            name: 'Exhibit Facilitation',
+            icon: '🗣️',
+            badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+            description: 'Core exhibit storylines, high-impact visitor talking points, and open-ended engagement prompts.'
+          },
+          {
+            id: 'OPERATIONS',
+            name: 'Operations',
+            icon: '⚙️',
+            badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
+            description: 'Shift handovers, interactive station resets, queue management, and daily floor routines.'
+          },
+          {
+            id: 'HSE',
+            name: 'HSE',
+            icon: '🛡️',
+            badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+            description: 'Health, Safety & Environment rules, emergency exits, crowd limits, and hazard reporting.'
+          }
+        ],
+
+        // Concise training & HSE briefs tied to categories
+        modules: [
+          {
+            id: 'mod-fac-1',
+            categoryId: 'FACILITATION',
+            title: 'Opening Hook & Key Exhibit Storyline',
+            talkingPoint: '"Before pressing the lever, what do you think happens to energy flow when demand spikes?"',
+            summary: 'Start with a curious observation rather than reading wall text. Connect the exhibit core theme to everyday workplace and community impact within 30 seconds.',
+            hseCritical: false
+          },
+          {
+            id: 'mod-fac-2',
+            categoryId: 'FACILITATION',
+            title: 'Inclusive Facilitation for Mixed Crowds',
+            talkingPoint: 'Invite quieter visitors or younger learners to observe first, then ask one simple "Why?" question.',
+            summary: 'Avoid crowding single groups at high-demand stations. Rotate attention naturally so every visitor feels welcomed without feeling pressured.',
+            hseCritical: false
+          },
+          {
+            id: 'mod-ops-1',
+            categoryId: 'OPERATIONS',
+            title: 'Shift Handover & Station Readiness Check',
+            talkingPoint: 'Log any sluggish sensors, low supplies, or reset prompts during the 10-minute shift overlap.',
+            summary: 'Confirm touchscreens, props, and signage are reset at the start of every shift. Never leave an unmonitored fault active for the next wave.',
+            hseCritical: false
+          },
+          {
+            id: 'mod-ops-2',
+            categoryId: 'OPERATIONS',
+            title: 'Queue Flow & Bottleneck Prevention',
+            talkingPoint: 'Guide arriving visitors toward open secondary pods while keeping walkways clear.',
+            summary: 'Maintain unobstructed floor lanes between exhibit zones so queues do not spill into emergency egress routes or adjacent displays.',
+            hseCritical: false
+          },
+          {
+            id: 'mod-hse-1',
+            categoryId: 'HSE',
+            title: 'Emergency Exits, Muster Points & Crowd Limits',
+            talkingPoint: 'Know your nearest two exit routes and never allow equipment or bags to block fire doors.',
+            summary: 'Monitor zone density during peak hours. If a zone reaches comfortable capacity, pause entry smoothly and direct guests to lower-density areas.',
+            hseCritical: true
+          },
+          {
+            id: 'mod-hse-2',
+            categoryId: 'HSE',
+            title: 'Cable Trip Hazards, Spills & Incident Escalation',
+            talkingPoint: 'Spot a spill or loose floor mat? Secure the area immediately and alert Floor Lead / HSE.',
+            summary: 'Check cable ramps and floor mats on hourly sweeps. For any injury, smoke, electrical issue, or upset visitor, stay calm, prioritize safety, and notify duty lead.',
+            hseCritical: true
+          }
+        ],
+
+        // Weekly quizzes: each week has its own questions, explanations, points, and stamp reward
+        weeklyQuizzes: [
+          {
+            id: 'WEEK_1',
+            weekLabel: 'Week 1',
+            title: 'Storytelling & Station Flow Foundations',
+            categoryFocus: 'Exhibit Facilitation & Operations',
+            pointsReward: 120,
+            stamp: {
+              id: 'stamp-storyteller',
+              name: 'Storyteller Stamp',
+              icon: '🎭',
+              tagline: 'Sparked great exhibit conversations'
+            },
+            questions: [
+              {
+                id: 'w1-q1',
+                prompt: 'A visitor walks up to the main exhibit looking hesitant. What is the strongest facilitation move?',
+                options: [
+                  'Read the entire wall plaque out loud from top to bottom',
+                  'Ask a brief, curiosity-sparking question tied to what they see',
+                  'Wait silently until they ask a technical question',
+                  'Walk them straight to the exit'
+                ],
+                correctIndex: 1,
+                explanation: 'A brief, open question invites active discovery and makes visitors feel comfortable participating right away.'
+              },
+              {
+                id: 'w1-q2',
+                prompt: 'During shift handover, you notice a demo prop is sticking slightly. What should you do?',
+                options: [
+                  'Ignore it since the shift is almost over',
+                  'Force it harder to show visitors it still works',
+                  'Log it in the shift handover note and inform the floor/ops lead',
+                  'Turn off the whole exhibit power breaker'
+                ],
+                correctIndex: 2,
+                explanation: 'Logging minor faults early prevents bigger breakdowns and keeps the next shift prepared.'
+              },
+              {
+                id: 'w1-q3',
+                prompt: 'A queue is forming in front of Zone A while Zone B has open stations. How do you manage flow?',
+                options: [
+                  'Tell waiting visitors to come back tomorrow',
+                  'Politely highlight what visitors can explore right now at Zone B while keeping walkways clear',
+                  'Block the aisle with a chair',
+                  'Rush visitors through Zone A in 10 seconds'
+                ],
+                correctIndex: 1,
+                explanation: 'Offering engaging alternatives balances crowd flow while keeping aisles open and safe.'
+              }
+            ]
+          },
+          {
+            id: 'WEEK_2',
+            weekLabel: 'Week 2',
+            title: 'Floor Safety, Hazards & HSE Readiness',
+            categoryFocus: 'HSE & Floor Awareness',
+            pointsReward: 150,
+            stamp: {
+              id: 'stamp-safety-spotter',
+              name: 'Safety Spotter Stamp',
+              icon: '🛡️',
+              tagline: 'Kept the exhibit floor safe & hazard-free'
+            },
+            questions: [
+              {
+                id: 'w2-q1',
+                prompt: 'You spot water spilled near an interactive display pedestal. What is your immediate priority?',
+                options: [
+                  'Keep facilitating visitors around the puddle and mention it at closing',
+                  'Prevent slips/electrical risk, warn nearby visitors, and report to Floor Lead / HSE immediately',
+                  'Push extra floor mats over the wet spot',
+                  'Ask a visitor to mop it up'
+                ],
+                correctIndex: 1,
+                explanation: 'Spills near electrical or high-traffic areas require immediate hazard isolation and escalation to Floor Lead / HSE.'
+              },
+              {
+                id: 'w2-q2',
+                prompt: 'Why is keeping emergency exit routes and fire doors completely clear non-negotiable?',
+                options: [
+                  'It makes the room look bigger for photos',
+                  'It ensures rapid, unobstructed evacuation if an incident occurs',
+                  'It helps volunteers take shortcuts',
+                  'It reduces air conditioning costs'
+                ],
+                correctIndex: 1,
+                explanation: 'Clear egress routes save critical seconds during evacuations and are a core HSE requirement.'
+              },
+              {
+                id: 'w2-q3',
+                prompt: 'A loose floor cable cover is lifted slightly in a busy walkway. What should you do?',
+                options: [
+                  'Step over it yourself and continue your talk',
+                  'Flatten/secure it if safe to do so or guard/report the trip hazard right away',
+                  'Tape a sign to the ceiling',
+                  'Move it into an emergency exit'
+                ],
+                correctIndex: 1,
+                explanation: 'Trip hazards are among the most common workplace incidents—addressing or flagging them promptly prevents falls.'
+              }
+            ]
+          },
+          {
+            id: 'WEEK_3',
+            weekLabel: 'Week 3',
+            title: 'High-Engagement & Calm Response Scenarios',
+            categoryFocus: 'Facilitation, Operations & HSE',
+            pointsReward: 180,
+            stamp: {
+              id: 'stamp-crowd-pro',
+              name: 'Crowd Flow Pro Stamp',
+              icon: '⚡',
+              tagline: 'Mastered peak hours & calm floor leadership'
+            },
+            questions: [
+              {
+                id: 'w3-q1',
+                prompt: 'An exhibit zone approaches peak crowd density during a busy afternoon rush. What is best practice?',
+                options: [
+                  'Pack everyone tighter into the center',
+                  'Coordinate with the floor lead to pace entry and guide guests to parallel activities',
+                  'Dim all emergency exit signs',
+                  'Stop answering visitor questions'
+                ],
+                correctIndex: 1,
+                explanation: 'Pacing entry and redistributing visitors preserves both a great exhibit experience and safe crowd density.'
+              },
+              {
+                id: 'w3-q2',
+                prompt: 'A visitor asks a deep technical question you are not 100% certain about. How should you respond?',
+                options: [
+                  'Guess and state it as an absolute fact',
+                  'Be transparent, share what you know accurately, and connect them with a lead/resource for exact specs',
+                  'Ignore the question',
+                  'Tell them to look it up on their phone'
+                ],
+                correctIndex: 1,
+                explanation: 'Honesty builds trust—volunteers never need to guess technical facts when they can verify or escalate.'
+              },
+              {
+                id: 'w3-q3',
+                prompt: 'A minor safety alert or incident occurs on the exhibit floor. How should volunteers communicate?',
+                options: [
+                  'Use calm, clear instructions and follow established HSE escalation channels',
+                  'Shout across the hall to cause urgency',
+                  'Post details publicly before reporting internally',
+                  'Leave the zone without notifying anyone'
+                ],
+                correctIndex: 0,
+                explanation: 'Calm, structured communication and proper HSE reporting keep visitors reassured and ensure proper follow-up.'
+              }
+            ]
+          }
+        ],
+
+        // Sample volunteers so the leaderboard and profile switcher work immediately
+        volunteers: [
+          {
+            id: 'vol-aina',
+            name: 'Aina Rahman',
+            volunteerId: 'VOL-101',
+            focusArea: 'HSE',
+            points: 270,
+            stamps: ['stamp-storyteller', 'stamp-safety-spotter'],
+            readModules: ['mod-hse-1', 'mod-hse-2', 'mod-fac-1'],
+            quizAttempts: {
+              WEEK_1: { score: 3, total: 3, pointsEarned: 120, completedAt: 'Week 1' },
+              WEEK_2: { score: 3, total: 3, pointsEarned: 150, completedAt: 'Week 2' }
+            }
+          },
+          {
+            id: 'vol-danish',
+            name: 'Danish Hakim',
+            volunteerId: 'VOL-102',
+            focusArea: 'Exhibit Facilitation',
+            points: 300,
+            stamps: ['stamp-storyteller', 'stamp-crowd-pro'],
+            readModules: ['mod-fac-1', 'mod-fac-2', 'mod-ops-1', 'mod-hse-1'],
+            quizAttempts: {
+              WEEK_1: { score: 3, total: 3, pointsEarned: 120, completedAt: 'Week 1' },
+              WEEK_3: { score: 3, total: 3, pointsEarned: 180, completedAt: 'Week 3' }
+            }
+          },
+          {
+            id: 'vol-mei',
+            name: 'Mei Ling Tan',
+            volunteerId: 'VOL-103',
+            focusArea: 'Operations',
+            points: 150,
+            stamps: ['stamp-safety-spotter'],
+            readModules: ['mod-ops-1', 'mod-ops-2', 'mod-hse-2'],
+            quizAttempts: {
+              WEEK_2: { score: 3, total: 3, pointsEarned: 150, completedAt: 'Week 2' }
+            }
+          },
+          {
+            id: 'vol-farid',
+            name: 'Farid Izwan',
+            volunteerId: 'VOL-104',
+            focusArea: 'HSE',
+            points: 80,
+            stamps: [],
+            readModules: ['mod-hse-1'],
+            quizAttempts: {
+              WEEK_1: { score: 2, total: 3, pointsEarned: 80, completedAt: 'Week 1' }
+            }
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createInitialState();
+        const parsed = JSON.parse(raw);
+        const fallback = createInitialState();
+        return {
+          ...fallback,
+          ...parsed,
+          categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : fallback.categories,
+          modules: Array.isArray(parsed.modules) && parsed.modules.length ? parsed.modules : fallback.modules,
+          weeklyQuizzes: Array.isArray(parsed.weeklyQuizzes) && parsed.weeklyQuizzes.length ? parsed.weeklyQuizzes : fallback.weeklyQuizzes,
+          volunteers: Array.isArray(parsed.volunteers) && parsed.volunteers.length ? parsed.volunteers : fallback.volunteers
+        };
+      } catch (err) {
+        console.error('Failed to load state from localStorage:', err);
+        return createInitialState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Failed to save state:', err);
+        showToast('Could not save progress to browser storage.', 'error');
+      }
+    }
+
+    /**
+     * Non-blocking toast notification helper (replaces alert()).
+     */
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-slate-900 text-white border-emerald-500',
+        info: 'bg-white text-slate-900 border-indigo-500',
+        error: 'bg-rose-600 text-white border-rose-800'
+      };
+      toast.className = `pointer-events-auto border-l-4 ${styles[type] || styles.info} rounded-xl shadow-lg px-4 py-3 text-xs sm:text-sm font-medium flex items-center justify-between gap-3 animate-stamp`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function getActiveVolunteer() {
+      return state.volunteers.find(v => v.id === state.activeVolunteerId) || state.volunteers[0];
+    }
+
+    function getCategoryById(catId) {
+      return state.categories.find(c => c.id === catId) || {
+        id: catId,
+        name: catId,
+        icon: '📌',
+        badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
+        description: ''
+      };
+    }
+
+    function getAllStampsCatalog() {
+      return state.weeklyQuizzes.map(q => ({
+        ...q.stamp,
+        weekLabel: q.weekLabel,
+        quizTitle: q.title,
+        pointsReward: q.pointsReward
+      }));
+    }
+
+    /**
+     * Computes ranked volunteers based on selected leaderboard filter.
+     */
+    function getRankedVolunteers(filterKey = 'ALL') {
+      const withMetrics = state.volunteers.map(vol => {
+        let metricValue = vol.points;
+        let metricLabel = `${vol.points} pts`;
+
+        if (filterKey === 'STAMPS') {
+          metricValue = vol.stamps.length;
+          metricLabel = `${vol.stamps.length} ${vol.stamps.length === 1 ? 'stamp' : 'stamps'}`;
+        } else if (filterKey.startsWith('WEEK_')) {
+          const attempt = vol.quizAttempts && vol.quizAttempts[filterKey];
+          metricValue = attempt ? attempt.pointsEarned : 0;
+          metricLabel = `${metricValue} pts`;
+        }
+
+        return {
+          ...vol,
+          metricValue,
+          metricLabel
+        };
+      });
+
+      // Sort by primary metric, then total points, then stamps count, then acknowledged briefs
+      withMetrics.sort((a, b) => {
+        if (b.metricValue !== a.metricValue) return b.metricValue - a.metricValue;
+        if (b.points !== a.points) return b.points - a.points;
+        if (b.stamps.length !== a.stamps.length) return b.stamps.length - a.stamps.length;
+        return b.readModules.length - a.readModules.length;
+      });
+
+      return withMetrics;
+    }
+
+    // =========================================================
+    // NAVIGATION & TOP BANNER RENDERING
+    // =========================================================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      saveState();
+      renderAll();
+    }
+
+    function renderNavigation() {
+      const buttons = document.querySelectorAll('.nav-btn');
+      buttons.forEach(btn => {
+        const isActive = btn.dataset.tab === state.activeTab;
+        btn.className = isActive
+          ? 'nav-btn px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap bg-indigo-600 text-white shadow-sm'
+          : 'nav-btn px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+      });
+
+      document.querySelectorAll('.tab-view').forEach(view => {
+        view.classList.toggle('hidden', view.id !== `view-${state.activeTab}`);
+      });
+    }
+
+    function renderHeaderAndBanner() {
+      const vol = getActiveVolunteer();
+      const switcher = document.getElementById('volunteer-switcher');
+      switcher.innerHTML = state.volunteers.map(v =>
+        `<option value="${escapeHtml(v.id)}" ${v.id === vol.id ? 'selected' : ''}>${escapeHtml(v.name)} (${escapeHtml(v.volunteerId)})</option>`
+      ).join('');
+
+      const initials = vol.name
+        .split(' ')
+        .map(part => part[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase();
+
+      document.getElementById('header-avatar').textContent = initials || 'VL';
+      document.getElementById('header-stats').textContent = `${vol.points} pts • ${vol.stamps.length} stamps`;
+
+      const ranked = getRankedVolunteers('ALL');
+      const myRankIndex = ranked.findIndex(r => r.id === vol.id);
+      const crownHolder = ranked[0];
+
+      document.getElementById('banner-volunteer-name').textContent = vol.name;
+      document.getElementById('banner-volunteer-role').textContent = `${vol.volunteerId} • Focus: ${vol.focusArea}`;
+      document.getElementById('banner-read-count').textContent = `${vol.readModules.length} / ${state.modules.length}`;
+      document.getElementById('banner-points').textContent = `${vol.points}`;
+      document.getElementById('banner-rank').textContent = myRankIndex >= 0 ? `Rank #${myRankIndex + 1} of ${ranked.length}` : 'Unranked';
+
+      if (crownHolder) {
+        document.getElementById('banner-crown-holder').textContent = crownHolder.name;
+        document.getElementById('banner-crown-points').textContent = `${crownHolder.points} pts • ${crownHolder.stamps.length} stamps`;
+      }
+    }
+
+    // =========================================================
+    // TAB 1: CATEGORY & LEARNING HUB RENDERING
+    // =========================================================
+    function selectCategory(catId) {
+      state.selectedCategoryId = catId;
+      saveState();
+      renderLearnHub();
+    }
+
+    function toggleAcknowledgeModule(moduleId) {
+      const vol = getActiveVolunteer();
+      const idx = vol.readModules.indexOf(moduleId);
+      if (idx >= 0) {
+        vol.readModules.splice(idx, 1);
+        showToast('Marked briefing as unread.', 'info');
+      } else {
+        vol.readModules.push(moduleId);
+        showToast('Briefing acknowledged! Great job staying sharp.', 'success');
+      }
+      saveState();
+      renderHeaderAndBanner();
+      renderLearnHub();
+      renderLeaderboard();
+    }
+
+    function renderLearnHub() {
+      const vol = getActiveVolunteer();
+      const allBtn = document.getElementById('btn-all-categories');
+      const isAll = state.selectedCategoryId === 'ALL';
+      allBtn.className = isAll
+        ? 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition border bg-slate-900 text-white border-slate-900'
+        : 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition border bg-white text-slate-700 border-slate-300 hover:bg-slate-50';
+
+      // Render category cards dynamically from state.categories
+      const grid = document.getElementById('category-cards-grid');
+      grid.innerHTML = state.categories.map(cat => {
+        const catModules = state.modules.filter(m => m.categoryId === cat.id);
+        const ackCount = catModules.filter(m => vol.readModules.includes(m.id)).length;
+        const isSelected = state.selectedCategoryId === cat.id;
+
+        return `
+          <button type="button" onclick="selectCategory('${escapeHtml(cat.id)}')"
+            class="text-left rounded-2xl p-5 border transition shadow-sm flex flex-col justify-between ${
+              isSelected
+                ? 'bg-indigo-50/70 border-indigo-500 ring-2 ring-indigo-500/20'
+                : 'bg-white border-slate-200 hover:border-indigo-300'
+            }">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="text-2xl bg-white border border-slate-200 w-11 h-11 rounded-xl flex items-center justify-center shadow-xs">
+                  ${escapeHtml(cat.icon)}
+                </span>
+                <span class="text-xs font-bold px-2.5 py-1 rounded-full border ${cat.badgeClass}">
+                  ${ackCount}/${catModules.length} Read
+                </span>
+              </div>
+              <h3 class="text-lg font-bold text-slate-900">${escapeHtml(cat.name)}</h3>
+              <p class="text-xs sm:text-sm text-slate-600 mt-1">${escapeHtml(cat.description)}</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-indigo-700">
+              <span>${isSelected ? 'Viewing Category' : 'Explore Briefings'}</span>
+              <span>→</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      // Active category header
+      const badgeEl = document.getElementById('active-category-badge');
+      const titleEl = document.getElementById('active-category-title');
+      const descEl = document.getElementById('active-category-desc');
+
+      if (isAll) {
+        badgeEl.textContent = 'All Categories';
+        titleEl.textContent = 'All Training & HSE Briefings';
+        descEl.textContent = 'Review exhibit talking points, floor operations, and HSE procedures across every track.';
+      } else {
+        const activeCat = getCategoryById(state.selectedCategoryId);
+        badgeEl.textContent = `${activeCat.icon} ${activeCat.name}`;
+        titleEl.textContent = `${activeCat.name} Briefings`;
+        descEl.textContent = activeCat.description;
+      }
+
+      // Filter modules
+      const filteredModules = isAll
+        ? state.modules
+        : state.modules.filter(m => m.categoryId === state.selectedCategoryId);
+
+      const modulesContainer = document.getElementById('modules-container');
+      if (!filteredModules.length) {
+        modulesContainer.innerHTML = `
+          <div class="col-span-full text-center py-10 bg-slate-50 rounded-xl border border-dashed border-slate-300">
+            <p class="text-sm font-semibold text-slate-700">No training briefs in this category yet.</p>
+            <p class="text-xs text-slate-500 mt-1">Visit the Organizer tab to add new modules.</p>
+          </div>
+        `;
+        return;
+      }
+
+      modulesContainer.innerHTML = filteredModules.map(mod => {
+        const cat = getCategoryById(mod.categoryId);
+        const isAck = vol.readModules.includes(mod.id);
+        return `
+          <article class="rounded-2xl border ${mod.hseCritical ? 'border-rose-200 bg-rose-50/30' : 'border-slate-200 bg-slate-50/50'} p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${cat.badgeClass}">
+                  ${escapeHtml(cat.icon)} ${escapeHtml(cat.name)}
+                </span>
+                ${mod.hseCritical
+                  ? '<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200">⚠️ Critical HSE</span>'
+                  : ''}
+              </div>
+              <h3 class="text-base font-bold text-slate-900">${escapeHtml(mod.title)}</h3>
+              <div class="mt-3 p-3 rounded-xl bg-white border border-slate-200/90">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 mb-1">
+                  Key Talking Point / Floor Action
+                </p>
+                <p class="text-xs sm:text-sm font-medium text-slate-800">${escapeHtml(mod.talkingPoint)}</p>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-600 mt-3 leading-relaxed">${escapeHtml(mod.summary)}</p>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-200/70 flex items-center justify-between gap-3">
+              <span class="text-xs font-semibold ${isAck ? 'text-emerald-700' : 'text-slate-400'}">
+                ${isAck ? '✓ Acknowledged by ' + escapeHtml(vol.name.split(' ')[0]) : 'Pending acknowledgment'}
+              </span>
+              <button type="button" onclick="toggleAcknowledgeModule('${escapeHtml(mod.id)}')"
+                class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+                  isAck
+                    ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                    : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-xs'
+                }">
+                ${isAck ? 'Acknowledged ✓' : "I've Reviewed This Procedure"}
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // TAB 2: WEEKLY QUIZ & STAMP ENGINE
+    // =========================================================
+    let draftAnswers = {}; // Temporary selected option index per question before submission
+
+    function selectWeekQuiz(weekId) {
+      state.selectedWeekId = weekId;
+      draftAnswers = {};
+      saveState();
+      renderWeeklyQuiz();
+    }
+
+    function pickAnswer(questionId, optionIdx) {
+      draftAnswers[questionId] = optionIdx;
+      renderWeeklyQuiz();
+    }
+
+    function submitWeeklyQuiz(quizId) {
+      const quiz = state.weeklyQuizzes.find(q => q.id === quizId);
+      const vol = getActiveVolunteer();
+      if (!quiz || !vol) return;
+
+      // Ensure all questions answered
+      const unanswered = quiz.questions.filter(q => typeof draftAnswers[q.id] !== 'number');
+      if (unanswered.length > 0) {
+        showToast(`Please answer all ${quiz.questions.length} questions before submitting.`, 'error');
+        return;
+      }
+
+      let correctCount = 0;
+      quiz.questions.forEach(q => {
+        if (draftAnswers[q.id] === q.correctIndex) {
+          correctCount += 1;
+        }
+      });
+
+      const ratio = correctCount / quiz.questions.length;
+      // Award full reward for >= 60% score, or scaled partial points for lower scores
+      const calculatedPoints = ratio >= 0.6
+        ? quiz.pointsReward
+        : Math.max(25, Math.round(quiz.pointsReward * ratio));
+
+      const existingAttempt = vol.quizAttempts && vol.quizAttempts[quiz.id];
+
+      if (existingAttempt) {
+        // Prevent duplicate point farming on the same weekly quiz; allow retry/practice review
+        showToast('Quiz submitted for review! Reward points were already claimed for this week.', 'info');
+      } else {
+        vol.quizAttempts[quiz.id] = {
+          score: correctCount,
+          total: quiz.questions.length,
+          pointsEarned: calculatedPoints,
+          answers: { ...draftAnswers }
+        };
+        vol.points += calculatedPoints;
+
+        // Unlock stamp if volunteer passes (>= 60%) or completes quiz
+        if (ratio >= 0.6 && !vol.stamps.includes(quiz.stamp.id)) {
+          vol.stamps.push(quiz.stamp.id);
+          showToast(`+${calculatedPoints} pts & unlocked "${quiz.stamp.name}"!`, 'success');
+        } else {
+          showToast(`Earned +${calculatedPoints} reward points!`, 'success');
+        }
+      }
+
+      saveState();
+      renderHeaderAndBanner();
+      renderWeeklyQuiz();
+      renderLeaderboard();
+      renderProfile();
+    }
+
+    function renderWeeklyQuiz() {
+      const vol = getActiveVolunteer();
+      const weekBar = document.getElementById('week-selector-bar');
+
+      weekBar.innerHTML = state.weeklyQuizzes.map(q => {
+        const isSelected = state.selectedWeekId === q.id;
+        const completed = Boolean(vol.quizAttempts && vol.quizAttempts[q.id]);
+        return `
+          <button type="button" onclick="selectWeekQuiz('${escapeHtml(q.id)}')"
+            class="px-4 py-2.5 rounded-xl text-sm font-bold border transition flex items-center gap-2 ${
+              isSelected
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+            }">
+            <span>${escapeHtml(q.weekLabel)}</span>
+            ${completed ? `<span class="text-xs px-2 py-0.5 rounded-full ${isSelected ? 'bg-indigo-500 text-white' : 'bg-emerald-100 text-emerald-800'}">✓ Done</span>` : ''}
+          </button>
+        `;
+      }).join('');
+
+      const activeQuiz = state.weeklyQuizzes.find(q => q.id === state.selectedWeekId) || state.weeklyQuizzes[0];
+      const workspace = document.getElementById('quiz-workspace');
+      if (!activeQuiz) {
+        workspace.innerHTML = `<p class="text-sm text-slate-500">No weekly quizzes available yet.</p>`;
+        return;
+      }
+
+      const attempt = vol.quizAttempts && vol.quizAttempts[activeQuiz.id];
+
+      let attemptBannerHtml = '';
+      if (attempt) {
+        attemptBannerHtml = `
+          <div class="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-stamp">
+            <div class="flex items-center gap-3">
+              <span class="text-3xl">${escapeHtml(activeQuiz.stamp.icon)}</span>
+              <div>
+                <p class="text-sm font-extrabold text-emerald-900">
+                  Completed! Score: ${attempt.score}/${attempt.total} • +${attempt.pointsEarned} pts Claimed
+                </p>
+                <p class="text-xs text-emerald-700">
+                  Stamp "${escapeHtml(activeQuiz.stamp.name)}" is in your stamp book. Duplicate point farming is disabled for already-claimed weekly quizzes.
+                </p>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      const questionsHtml = activeQuiz.questions.map((q, qIdx) => {
+        const selectedOption = attempt && attempt.answers
+          ? attempt.answers[q.id]
+          : draftAnswers[q.id];
+
+        return `
+          <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50/40 space-y-3">
+            <div class="flex items-start gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-800 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                Q${qIdx + 1}
+              </span>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">${escapeHtml(q.prompt)}</h3>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pl-0 sm:pl-9">
+              ${q.options.map((opt, optIdx) => {
+                const isPicked = selectedOption === optIdx;
+                let btnClass = 'bg-white border-slate-200 text-slate-700 hover:border-indigo-300';
+
+                if (attempt) {
+                  if (optIdx === q.correctIndex) {
+                    btnClass = 'bg-emerald-50 border-emerald-500 text-emerald-900 font-semibold';
+                  } else if (isPicked && optIdx !== q.correctIndex) {
+                    btnClass = 'bg-rose-50 border-rose-400 text-rose-900';
+                  }
+                } else if (isPicked) {
+                  btnClass = 'bg-indigo-50 border-indigo-600 text-indigo-900 font-semibold ring-2 ring-indigo-500/20';
+                }
+
+                return `
+                  <button type="button" onclick="pickAnswer('${escapeHtml(q.id)}', ${optIdx})"
+                    class="text-left p-3 rounded-xl border text-xs sm:text-sm transition flex items-center gap-2.5 ${btnClass}">
+                    <span class="w-6 h-6 rounded-md border border-current/25 flex items-center justify-center text-xs font-bold shrink-0">
+                      ${String.fromCharCode(65 + optIdx)}
+                    </span>
+                    <span>${escapeHtml(opt)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            ${attempt ? `
+              <div class="ml-0 sm:ml-9 p-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-700">
+                <span class="font-bold text-indigo-700">Explanation:</span> ${escapeHtml(q.explanation)}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      workspace.innerHTML = `
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100 mb-6">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">
+              ${escapeHtml(activeQuiz.weekLabel)} • ${escapeHtml(activeQuiz.categoryFocus)}
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">${escapeHtml(activeQuiz.title)}</h2>
+          </div>
+
+          <div class="flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 self-start lg:self-auto">
+            <span class="text-2xl">${escapeHtml(activeQuiz.stamp.icon)}</span>
+            <div>
+              <div class="text-xs font-extrabold text-amber-900">${escapeHtml(activeQuiz.stamp.name)}</div>
+              <div class="text-xs font-semibold text-amber-700">+${activeQuiz.pointsReward} Reward Points</div>
+            </div>
+          </div>
+        </div>
+
+        ${attemptBannerHtml}
+
+        <div class="space-y-4">${questionsHtml}</div>
+
+        <div class="mt-6 pt-5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <p class="text-xs text-slate-500">
+            Playing as <strong class="text-slate-800">${escapeHtml(vol.name)}</strong>. Answers and explanations appear right after submission.
+          </p>
+          <button type="button" onclick="submitWeeklyQuiz('${escapeHtml(activeQuiz.id)}')"
+            class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition">
+            ${attempt ? 'Re-check Answers' : `Submit ${escapeHtml(activeQuiz.weekLabel)} Quiz`}
+          </button>
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // TAB 3: LEADERBOARD RENDERING
+    // =========================================================
+    function renderLeaderboard() {
+      const filterSelect = document.getElementById('leaderboard-filter');
+      const filterVal = filterSelect ? filterSelect.value : 'ALL';
+      const ranked = getRankedVolunteers(filterVal);
+      const activeVol = getActiveVolunteer();
+
+      document.getElementById('leaderboard-count-badge').textContent = `${ranked.length} Volunteers`;
+
+      const headerMap = {
+        ALL: 'Total Points',
+        STAMPS: 'Stamps Earned',
+        WEEK_1: 'Week 1 Points',
+        WEEK_2: 'Week 2 Points',
+        WEEK_3: 'Week 3 Points'
+      };
+      document.getElementById('leaderboard-score-header').textContent = headerMap[filterVal] || 'Score';
+
+      // Top 3 Podium Cards
+      const podiumGrid = document.getElementById('podium-grid');
+      const topThree = ranked.slice(0, 3);
+      const podiumMeta = [
+        { medal: '👑', label: 'Crowned #1 Leader', cardClass: 'border-amber-300 bg-gradient-to-b from-amber-50/90 to-white ring-2 ring-amber-400/25' },
+        { medal: '🥈', label: '2nd Place', cardClass: 'border-slate-300 bg-white' },
+        { medal: '🥉', label: '3rd Place', cardClass: 'border-orange-200 bg-white' }
+      ];
+
+      podiumGrid.innerHTML = topThree.map((vol, idx) => {
+        const meta = podiumMeta[idx];
+        return `
+          <div class="rounded-2xl border p-5 shadow-sm ${meta.cardClass} flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-900 text-white">
+                  ${meta.medal} ${meta.label}
+                </span>
+                <span class="text-xs font-bold text-slate-500">${escapeHtml(vol.volunteerId)}</span>
+              </div>
+              <h3 class="text-lg font-extrabold text-slate-900">${escapeHtml(vol.name)}</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Focus: ${escapeHtml(vol.focusArea)}</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-baseline justify-between">
+              <span class="text-2xl font-extrabold text-indigo-700">${escapeHtml(vol.metricLabel)}</span>
+              <span class="text-xs font-semibold text-slate-600">${vol.stamps.length} stamps • ${vol.readModules.length} briefs</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Full Standings Table
+      const tbody = document.getElementById('leaderboard-tbody');
+      tbody.innerHTML = ranked.map((vol, idx) => {
+        const isCurrent = vol.id === activeVol.id;
+        const rankBadge = idx === 0
+          ? '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900">👑 #1</span>'
+          : `<span class="font-bold text-slate-700">#${idx + 1}</span>`;
+
+        return `
+          <tr class="${isCurrent ? 'bg-indigo-50/70' : 'hover:bg-slate-50/80'} transition">
+            <td class="py-3.5 px-4 whitespace-nowrap">${rankBadge}</td>
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-slate-900 flex items-center gap-2">
+                <span>${escapeHtml(vol.name)}</span>
+                ${isCurrent ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">You</span>' : ''}
+              </div>
+              <div class="text-xs text-slate-500">${escapeHtml(vol.volunteerId)}</div>
+            </td>
+            <td class="py-3.5 px-4 text-xs sm:text-sm text-slate-700">${escapeHtml(vol.focusArea)}</td>
+            <td class="py-3.5 px-4 text-xs sm:text-sm font-semibold text-slate-800">🏅 ${vol.stamps.length}</td>
+            <td class="py-3.5 px-4 text-xs sm:text-sm text-slate-600">${vol.readModules.length}/${state.modules.length}</td>
+            <td class="py-3.5 px-4 text-right font-extrabold text-indigo-700 whitespace-nowrap">${escapeHtml(vol.metricLabel)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // TAB 4: REGISTRATION, PROFILE & STAMP COLLECTION
+    // =========================================================
+    function switchVolunteerProfile(volId) {
+      if (!state.volunteers.some(v => v.id === volId)) return;
+      state.activeVolunteerId = volId;
+      draftAnswers = {};
+      saveState();
+      showToast(`Switched active volunteer to ${getActiveVolunteer().name}.`, 'info');
+      renderAll();
+    }
+
+    function populateFocusSelects() {
+      const regFocus = document.getElementById('reg-focus');
+      const modCat = document.getElementById('mod-category');
+
+      regFocus.innerHTML = state.categories.map(c =>
+        `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`
+      ).join('');
+
+      modCat.innerHTML = state.categories.map(c =>
+        `<option value="${escapeHtml(c.id)}">${escapeHtml(c.icon)} ${escapeHtml(c.name)}</option>`
+      ).join('');
+    }
+
+    function renderProfile() {
+      const vol = getActiveVolunteer();
+      const catalog = getAllStampsCatalog();
+      const ranked = getRankedVolunteers('ALL');
+      const rankPos = ranked.findIndex(r => r.id === vol.id) + 1;
+
+      // Quick switch list
+      const switchList = document.getElementById('quick-switch-list');
+      switchList.innerHTML = state.volunteers.map(v => {
+        const active = v.id === vol.id;
+        return `
+          <button type="button" onclick="switchVolunteerProfile('${escapeHtml(v.id)}')"
+            class="w-full text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm flex items-center justify-between transition ${
+              active
+                ? 'bg-indigo-50 border-indigo-400 text-indigo-950 font-bold'
+                : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+            }">
+            <div>
+              <span>${escapeHtml(v.name)}</span>
+              <span class="text-xs text-slate-500 ml-1.5">(${escapeHtml(v.focusArea)})</span>
+            </div>
+            <span class="text-xs font-bold text-indigo-700">${v.points} pts</span>
+          </button>
+        `;
+      }).join('');
+
+      // Summary card
+      document.getElementById('profile-summary-card').innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">${escapeHtml(vol.volunteerId)}</span>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-0.5">${escapeHtml(vol.name)}</h2>
+            <p class="text-sm text-slate-600 mt-0.5">Preferred Focus: <strong>${escapeHtml(vol.focusArea)}</strong> • Current Leaderboard Rank: <strong>#${rankPos}</strong></p>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="bg-indigo-50 border border-indigo-200 rounded-2xl px-4 py-2.5 text-center">
+              <div class="text-xl font-extrabold text-indigo-700">${vol.points}</div>
+              <div class="text-[11px] font-semibold text-indigo-600">Total Points</div>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-2.5 text-center">
+              <div class="text-xl font-extrabold text-amber-700">${vol.stamps.length}</div>
+              <div class="text-[11px] font-semibold text-amber-700">Stamps</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Stamp Book
+      document.getElementById('stamp-progress-pill').textContent = `${vol.stamps.length} / ${catalog.length} Unlocked`;
+      document.getElementById('stamp-book-grid').innerHTML = catalog.map(st => {
+        const unlocked = vol.stamps.includes(st.id);
+        return `
+          <div class="rounded-2xl border p-4 flex items-start gap-3.5 transition ${
+            unlocked
+              ? 'bg-gradient-to-br from-amber-50 to-white border-amber-300 shadow-xs animate-stamp'
+              : 'bg-slate-50 border-dashed border-slate-300 opacity-65'
+          }">
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0 ${
+              unlocked ? 'bg-amber-100 border border-amber-300' : 'bg-slate-200/70 grayscale'
+            }">
+              ${escapeHtml(st.icon)}
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(st.name)}</h3>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  unlocked ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
+                }">
+                  ${unlocked ? 'UNLOCKED' : 'LOCKED'}
+                </span>
+              </div>
+              <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(st.tagline)}</p>
+              <p class="text-[11px] text-slate-400 mt-1">Earned via ${escapeHtml(st.weekLabel)} (+${st.pointsReward} pts)</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Quiz History
+      const historyEl = document.getElementById('quiz-history-list');
+      const entries = Object.entries(vol.quizAttempts || {});
+      if (!entries.length) {
+        historyEl.innerHTML = `<p class="text-xs sm:text-sm text-slate-500">No weekly quizzes completed yet. Head to the Weekly Quiz tab to earn your first stamp!</p>`;
+      } else {
+        historyEl.innerHTML = entries.map(([weekId, att]) => {
+          const quizObj = state.weeklyQuizzes.find(q => q.id === weekId);
+          return `
+            <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm">
+              <div>
+                <span class="font-bold text-slate-900">${escapeHtml(quizObj ? `${quizObj.weekLabel}: ${quizObj.title}` : weekId)}</span>
+                <span class="text-slate-500 ml-2">Score: ${att.score}/${att.total}</span>
+              </div>
+              <span class="font-extrabold text-emerald-700">+${att.pointsEarned} pts</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================
+    // TAB 5: ORGANIZER BUILDER & COMPLIANCE SNAPSHOT
+    // =========================================================
+    function renderOrganizerReadiness() {
+      const grid = document.getElementById('organizer-readiness-grid');
+      const criticalHseIds = state.modules.filter(m => m.hseCritical).map(m => m.id);
+
+      grid.innerHTML = state.volunteers.map(vol => {
+        const criticalAckCount = criticalHseIds.filter(id => vol.readModules.includes(id)).length;
+        const quizzesDoneCount = Object.keys(vol.quizAttempts || {}).length;
+
+        return `
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(vol.name)}</h3>
+                <span class="text-xs font-bold text-indigo-700">${vol.points} pts</span>
+              </div>
+              <p class="text-xs text-slate-500">${escapeHtml(vol.volunteerId)} • ${escapeHtml(vol.focusArea)}</p>
+            </div>
+            <div class="mt-3 pt-3 border-t border-slate-200/80 flex items-center justify-between text-xs">
+              <span class="font-semibold ${criticalAckCount === criticalHseIds.length ? 'text-emerald-700' : 'text-amber-700'}">
+                HSE Alerts: ${criticalAckCount}/${criticalHseIds.length}
+              </span>
+              <span class="font-semibold text-slate-700">
+                Briefs: ${vol.readModules.length}/${state.modules.length}
+              </span>
+              <span class="font-semibold text-slate-700">
+                Quizzes: ${quizzesDoneCount}/${state.weeklyQuizzes.length}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function resetDemoData() {
+      state = createInitialState();
+      draftAnswers = {};
+      saveState();
+      showToast('Demo data restored to initial state.', 'info');
+      renderAll();
+    }
+
+    // =========================================================
+    // FORM EVENT LISTENERS
+    // =========================================================
+    function bindFormEvents() {
+      // 1. Register new volunteer
+      document.getElementById('register-volunteer-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const nameInput = document.getElementById('reg-name');
+        const idInput = document.getElementById('reg-id');
+        const focusInput = document.getElementById('reg-focus');
+
+        const name = nameInput.value.trim();
+        const volunteerId = idInput.value.trim();
+        const focusArea = focusInput.value;
+
+        if (!name || !volunteerId) return;
+
+        const newVol = {
+          id: 'vol-' + Date.now(),
+          name,
+          volunteerId,
+          focusArea,
+          points: 25, // Welcome onboarding bonus
+          stamps: [],
+          readModules: [],
+          quizAttempts: {}
+        };
+
+        state.volunteers.push(newVol);
+        state.activeVolunteerId = newVol.id;
+        draftAnswers = {};
+        saveState();
+
+        nameInput.value = '';
+        idInput.value = '';
+        showToast(`Welcome, ${name}! Earned +25 onboarding pts.`, 'success');
+        renderAll();
+      });
+
+      // 2. Add new category
+      document.getElementById('add-category-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const nameEl = document.getElementById('cat-name');
+        const iconEl = document.getElementById('cat-icon');
+        const descEl = document.getElementById('cat-desc');
+
+        const name = nameEl.value.trim();
+        const icon = iconEl.value.trim() || '📌';
+        const description = descEl.value.trim();
+        if (!name || !description) return;
+
+        const slugId = name.toUpperCase().replace(/[^A-Z0-9]+/g, '_') + '_' + String(Date.now()).slice(-3);
+        state.categories.push({
+          id: slugId,
+          name,
+          icon,
+          badgeClass: 'bg-violet-50 text-violet-700 border-violet-200',
+          description
+        });
+
+        saveState();
+        nameEl.value = '';
+        descEl.value = '';
+        showToast(`Category "${name}" added!`, 'success');
+        renderAll();
+      });
+
+      // 3. Add learning / HSE brief
+      document.getElementById('add-module-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const catId = document.getElementById('mod-category').value;
+        const titleEl = document.getElementById('mod-title');
+        const tpEl = document.getElementById('mod-talking-point');
+        const sumEl = document.getElementById('mod-summary');
+        const hseEl = document.getElementById('mod-hse-critical');
+
+        const title = titleEl.value.trim();
+        const talkingPoint = tpEl.value.trim();
+        const summary = sumEl.value.trim();
+        if (!title || !talkingPoint || !summary) return;
+
+        state.modules.push({
+          id: 'mod-' + Date.now(),
+          categoryId: catId,
+          title,
+          talkingPoint,
+          summary,
+          hseCritical: Boolean(hseEl.checked)
+        });
+
+        saveState();
+        titleEl.value = '';
+        tpEl.value = '';
+        sumEl.value = '';
+        hseEl.checked = false;
+        showToast(`Published brief "${title}".`, 'success');
+        renderAll();
+      });
+
+      // 4. Add new weekly quiz
+      document.getElementById('add-quiz-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const weekLabel = document.getElementById('quiz-week-label').value.trim();
+        const title = document.getElementById('quiz-title').value.trim();
+        const stampName = document.getElementById('quiz-stamp-name').value.trim();
+        const points = Number(document.getElementById('quiz-points').value) || 150;
+        const qText = document.getElementById('quiz-q-text').value.trim();
+        const opts = [
+          document.getElementById('quiz-opt-0').value.trim(),
+          document.getElementById('quiz-opt-1').value.trim(),
+          document.getElementById('quiz-opt-2').value.trim(),
+          document.getElementById('quiz-opt-3').value.trim()
+        ];
+        const explanation = document.getElementById('quiz-explanation').value.trim();
+
+        if (!weekLabel || !title || !stampName || !qText || opts.some(o => !o) || !explanation) {
+          showToast('Please complete all quiz fields.', 'error');
+          return;
+        }
+
+        const newWeekId = 'WEEK_' + (state.weeklyQuizzes.length + 1) + '_' + String(Date.now()).slice(-3);
+        state.weeklyQuizzes.push({
+          id: newWeekId,
+          weekLabel,
+          title,
+          categoryFocus: 'Custom Weekly Challenge',
+          pointsReward: points,
+          stamp: {
+            id: 'stamp-' + Date.now(),
+            name: stampName,
+            icon: '🏅',
+            tagline: `Awarded for completing ${weekLabel}`
+          },
+          questions: [
+            {
+              id: 'q-' + Date.now(),
+              prompt: qText,
+              options: opts,
+              correctIndex: 0,
+              explanation
+            }
+          ]
+        });
+
+        state.selectedWeekId = newWeekId;
+        saveState();
+        e.target.reset();
+        showToast(`Launched ${weekLabel} quiz with "${stampName}" stamp!`, 'success');
+        renderAll();
+      });
+    }
+
+    // =========================================================
+    // MASTER RENDER & INITIALIZATION
+    // =========================================================
+    function renderAll() {
+      populateFocusSelects();
+      renderNavigation();
+      renderHeaderAndBanner();
+      renderLearnHub();
+      renderWeeklyQuiz();
+      renderLeaderboard();
+      renderProfile();
+      renderOrganizerReadiness();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('volunteer-switcher').addEventListener('change', e => {
+        switchVolunteerProfile(e.target.value);
+      });
+
+      bindFormEvents();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
